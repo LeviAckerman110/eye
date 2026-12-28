@@ -24,14 +24,23 @@ video{display:block;width:100%;transform:scaleX(-1)}
 #mesh{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
 #status{font-size:2rem;font-weight:bold;color:var(--state);margin:12px 0 0}
 #hint{color:var(--mute);margin:0 0 12px;min-height:1.6em}
-dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+dl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:16px 0}
 dl div{background:var(--panel);border:1px solid var(--line);padding:10px;border-radius:16px}
 dt{color:var(--mute);font-size:.85rem}dd{margin:0;font-size:1.5rem}
 ul{list-style:none;padding:0;color:var(--mute)}
+#gate{position:fixed;inset:0;background:#0b0718f2;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9;overflow:auto}
+#gate[hidden]{display:none}#gate div{background:#1a1233;border:1px solid var(--line);border-radius:24px;padding:20px;max-width:420px;display:grid;gap:10px;margin:auto}
 </style>
 </head>
 <body>
 <canvas id="net"></canvas>
+<div id="gate" role="dialog" aria-modal="true" aria-label="الأذونات"><div>
+<h2>أذونات التطبيق</h2>
+<p>📷 <b>الكاميرا:</b> عشان يتابع العين والوش. الصورة بتتحلل على جهازك.</p>
+<p>🔔 <b>الإشعارات:</b> عشان ينبهك وإنت فاتح حاجة تانية.</p>
+<p id="perm"></p>
+<button id="allow">اسمح وابدأ</button><button id="later">مش دلوقتي</button>
+</div></div>
 <main>
 <h1>Driver Safety AI</h1>
 <div id="mode"><button data-v="drive" aria-pressed="true">🚗 سواقة</button><button data-v="study" aria-pressed="false">📚 مذاكرة</button></div>
@@ -39,9 +48,11 @@ ul{list-style:none;padding:0;color:var(--mute)}
 <p id="status" role="status" aria-live="assertive">جاهز</p>
 <p id="hint">ثبّت الموبايل قدامك وابدأ والعربية واقفة.</p>
 <div id="actions"><button id="start">ابدأ المراقبة</button>
+<button id="stop">⏹ إيقاف</button><button id="mute" aria-pressed="false">🔊 الصوت</button><button id="install">📲 نزّل التطبيق</button>
 <button id="notify">فعّل إشعارات الخلفية</button>
 <button id="save">نزّل السجل</button></div>
 <dl>
+<div><dt>فتحة العين</dt><dd id="open">-</dd></div>
 <div><dt>إغلاق العين في آخر دقيقة</dt><dd id="perclos">0%</dd></div>
 <div><dt>تثاؤب في آخر 5 دقايق</dt><dd id="yawns">0</dd></div>
 <div><dt>إنذارات</dt><dd id="alerts">0</dd></div>
@@ -53,7 +64,7 @@ const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const $=id=>document.getElementById(id);
 const L=[33,160,158,133,153,144], R=[362,385,387,263,373,380];
-let FL, pen, faceSince=0, landmarker, audio, base=null, samples=[], calStart=0, last=0;
+let worker, muted=false, lastSay=-1e9, installEvent, FL, pen, faceSince=0, landmarker, audio, base=null, samples=[], calStart=0, last=0;
 let eyes=[], yawns=[], events=[], since={}, latched={}, alerts=0, lastBeep=0, lastNote=-1e9, lastFrame=-1, frameAt=0, running=false;
 
 const median=a=>[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)];
@@ -88,7 +99,7 @@ function show(level,text,hint,now){
   document.documentElement.style.setProperty('--state',['#48e0b0','#f2b441','#ff4d6d'][level]);
   if($('status').textContent!==text)$('status').textContent=text;
   $('hint').textContent=hint;
-  if(level)beep(level,now);
+  if(level&&!muted){beep(level,now);say(text+'. '+hint,now)}
   if(level===2&&document.hidden&&window.Notification?.permission==='granted'&&now-lastNote>10000){
     lastNote=now;navigator.serviceWorker?.ready.then(g=>g.showNotification(text,{body:hint,requireInteraction:true}));
   }
@@ -108,6 +119,33 @@ function draw(p,now){
   const eye=getComputedStyle(document.documentElement).getPropertyValue('--state').trim();
   for(const set of [FL.FACE_LANDMARKS_LEFT_EYE,FL.FACE_LANDMARKS_RIGHT_EYE,FL.FACE_LANDMARKS_LEFT_IRIS,FL.FACE_LANDMARKS_RIGHT_IRIS])
     pen.drawConnectors(p,set,{color:eye,lineWidth:2});
+  const x=c.getContext('2d');x.strokeStyle=eye;x.lineWidth=1.5;
+  for(const ids of [L,R]){
+    const xs=ids.map(i=>p[i].x*c.width), ys=ids.map(i=>p[i].y*c.height), pad=(Math.max(...xs)-Math.min(...xs))*.3;
+    x.strokeRect(Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)-Math.min(...xs)+2*pad,Math.max(...ys)-Math.min(...ys)+2*pad);
+  }
+}
+
+function say(text,now){
+  if(!window.speechSynthesis||now-lastSay<6000)return;
+  lastSay=now;
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='ar-EG';u.voice=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'))??null;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function hush(){
+  window.speechSynthesis?.cancel();navigator.vibrate?.(0);
+  navigator.serviceWorker?.ready.then(g=>g.getNotifications()).then(n=>n.forEach(x=>x.close()));
+}
+// إيقاف كامل: الكاميرا والمؤقت والأصوات والإشعارات
+function stopAll(){
+  if(!running)return;
+  running=false;worker.terminate();hush();audio.close();
+  $('video').srcObject.getTracks().forEach(t=>t.stop());$('video').srcObject=null;
+  $('mesh').getContext('2d').clearRect(0,0,$('mesh').width,$('mesh').height);
+  base=null;samples=[];calStart=0;since={};latched={};eyes=[];faceSince=0;
+  document.documentElement.style.removeProperty('--state');
+  $('status').textContent='متوقف';$('hint').textContent='المراقبة والأصوات اتقفلت.';$('start').textContent='ابدأ المراقبة';
 }
 
 function analyse(res,now){
@@ -140,6 +178,7 @@ function analyse(res,now){
   const low=EAR<base.EAR*.72, shut=blink>Math.max(.5,base.blink+.25);
   // في المذاكرة البص لتحت بيضيّق العين، فلازم القياسين يتفقوا
   const closed=$('mode').value==='study'?low&&shut:low||shut;
+  $('open').textContent=Math.round(Math.min(1,EAR/base.EAR)*100)+'%';
   const dt=Math.min(now-last,1000);
   eyes.push({now,dt,closed});
   while(eyes.length&&now-eyes[0].now>60000)eyes.shift();
@@ -185,14 +224,14 @@ $('start').onclick=async()=>{
     audio=new AudioContext();
     const {FaceLandmarker,FilesetResolver,DrawingUtils}=await import(V+'/vision_bundle.mjs');
     FL=FaceLandmarker;pen=new DrawingUtils($('mesh').getContext('2d'));
-    landmarker=await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(V+'/wasm'),
+    landmarker??=await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(V+'/wasm'),
       {baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true,outputFaceBlendshapes:true});
-    $('video').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
+    $('video').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
     await $('video').play();
     navigator.wakeLock?.request('screen').catch(()=>{});
     running=true;$('start').textContent='أعد المعايرة';
     // مؤقت في Worker عشان المتصفح ما يبطّأوش زي مؤقت الصفحة
-    new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)']))).onmessage=tick;
+    (worker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'])))).onmessage=tick;
   }catch(e){
     $('status').textContent='ما اشتغلش';
     $('hint').textContent='اسمح بالكاميرا، وافتح الصفحة من localhost أو https، واتأكد من النت. ('+e.message+')';
@@ -225,6 +264,28 @@ const dots=Array.from({length:45},()=>[Math.random(),Math.random(),Math.random()
 })();
 $('notify').onclick=async()=>{$('notify').textContent=await window.Notification?.requestPermission()==='granted'?'الإشعارات شغالة':'الإشعارات مش متاحة'};
 navigator.serviceWorker?.register('sw.js');
+$('stop').onclick=stopAll;
+addEventListener('pagehide',stopAll);
+$('mute').onclick=()=>{muted=!muted;if(muted)hush();$('mute').textContent=muted?'🔇 صامت':'🔊 الصوت';$('mute').setAttribute('aria-pressed',muted)};
+// شاشة الأذونات بتظهر مع كل فتح، ومعاها حالة كل إذن
+(async()=>{
+  const cam=await navigator.permissions?.query({name:'camera'}).catch(()=>null);
+  const ar=s=>({granted:'مسموح ✅',denied:'مرفوض ❌ (فعّله من إعدادات الموقع)'}[s]??'لسه');
+  $('perm').textContent='الكاميرا: '+ar(cam?.state)+' | الإشعارات: '+ar(window.Notification?.permission);
+})();
+$('later').onclick=()=>$('gate').hidden=true;
+$('allow').onclick=async()=>{
+  $('gate').hidden=true;
+  window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' '));
+  const started=$('start').onclick();
+  await window.Notification?.requestPermission();
+  await started;
+};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
+$('install').onclick=async()=>{
+  if(installEvent){await installEvent.prompt();installEvent=null}
+  else $('hint').textContent='آيفون: من Safari دوس مشاركة ثم "إضافة إلى الشاشة الرئيسية". أندرويد: من قائمة المتصفح اختار "تثبيت التطبيق". ولو متثبت خلاص، افتحه من أيقونته.';
+};
 $('save').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufefftime,type\n'+events.map(e=>e.time+','+e.type).join('\n')],{type:'text/csv'}));
