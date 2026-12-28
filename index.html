@@ -6,32 +6,41 @@
 <title>Driver Safety AI</title>
 <link rel="manifest" href="manifest.json">
 <style>
-:root{--bg:#10202b;--panel:#1b303d;--ink:#eef4f6;--mute:#9fb4bf;--ok:#48c7a0;--warn:#f2b441;--bad:#ef5350;--state:var(--mute)}
+:root{--bg:#0b0718;--panel:#1a1233cc;--line:#4a3685;--ink:#f4f0ff;--mute:#aba0cc;--state:#a26bff;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tahoma,"Segoe UI",sans-serif}
-main{max-width:720px;margin:auto;padding:16px}
-h1{font-size:1.2rem;margin:0 0 12px}
-#view{position:relative;border:6px solid var(--state);border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3}
-video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+body{margin:0;background:radial-gradient(circle at 50% 0,#2a1658,var(--bg) 60%) fixed var(--bg);color:var(--ink);font:16px/1.6 Tahoma,"Segoe UI",sans-serif}
+#net{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{max-width:720px;margin:auto;padding:16px;text-align:center}
+h1{font-size:2.2rem;margin:8px 0;direction:ltr;background:linear-gradient(90deg,#c56bff,#6b9dff,#e27bd0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#mode{display:inline-flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px;margin-bottom:12px}
+button{font:inherit;font-weight:bold;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:10px 22px;background:var(--panel);cursor:pointer;transition:transform .15s,box-shadow .15s}
+button:hover{transform:translateY(-2px);box-shadow:0 0 18px #8b45ff88}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button[aria-pressed=true],#start{background:linear-gradient(135deg,#9b3dff,#6a35e8);border-color:#b98aff}
+#start::before{content:"▶  "}#notify::before{content:"🔔  "}#save::before{content:"⬇  "}
+#actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#view{position:relative;border:3px solid var(--state);box-shadow:0 0 30px var(--state);border-radius:24px;overflow:hidden;background:#000;min-height:240px}
+video{display:block;width:100%;transform:scaleX(-1)}
+#mesh{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
 #status{font-size:2rem;font-weight:bold;color:var(--state);margin:12px 0 0}
 #hint{color:var(--mute);margin:0 0 12px;min-height:1.6em}
-button{font:inherit;font-weight:bold;border:0;border-radius:10px;padding:12px 20px;background:var(--ink);color:var(--bg);cursor:pointer}
 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
-dl div{background:var(--panel);padding:10px;border-radius:10px}
+dl div{background:var(--panel);border:1px solid var(--line);padding:10px;border-radius:16px}
 dt{color:var(--mute);font-size:.85rem}dd{margin:0;font-size:1.5rem}
-li{color:var(--mute)}
+ul{list-style:none;padding:0;color:var(--mute)}
 </style>
 </head>
 <body>
+<canvas id="net"></canvas>
 <main>
 <h1>Driver Safety AI</h1>
-<p><label>الوضع: <select id="mode"><option value="drive">سواقة</option><option value="study">مذاكرة</option></select></label></p>
-<div id="view"><video id="video" playsinline muted></video></div>
+<div id="mode"><button data-v="drive" aria-pressed="true">🚗 سواقة</button><button data-v="study" aria-pressed="false">📚 مذاكرة</button></div>
+<div id="view"><video id="video" playsinline muted></video><canvas id="mesh"></canvas></div>
 <p id="status" role="status" aria-live="assertive">جاهز</p>
 <p id="hint">ثبّت الموبايل قدامك وابدأ والعربية واقفة.</p>
-<button id="start">ابدأ المراقبة</button>
+<div id="actions"><button id="start">ابدأ المراقبة</button>
 <button id="notify">فعّل إشعارات الخلفية</button>
-<button id="save">نزّل السجل</button>
+<button id="save">نزّل السجل</button></div>
 <dl>
 <div><dt>إغلاق العين في آخر دقيقة</dt><dd id="perclos">0%</dd></div>
 <div><dt>تثاؤب في آخر 5 دقايق</dt><dd id="yawns">0</dd></div>
@@ -44,7 +53,7 @@ const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const $=id=>document.getElementById(id);
 const L=[33,160,158,133,153,144], R=[362,385,387,263,373,380];
-let landmarker, audio, base=null, samples=[], calStart=0, last=0;
+let FL, pen, faceSince=0, landmarker, audio, base=null, samples=[], calStart=0, last=0;
 let eyes=[], yawns=[], events=[], since={}, latched={}, alerts=0, lastBeep=0, lastNote=-1e9, lastFrame=-1, frameAt=0, running=false;
 
 const median=a=>[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)];
@@ -76,7 +85,7 @@ function beep(level,now){
   if(level===2)navigator.vibrate?.(400);
 }
 function show(level,text,hint,now){
-  document.documentElement.style.setProperty('--state',['var(--ok)','var(--warn)','var(--bad)'][level]);
+  document.documentElement.style.setProperty('--state',['#48e0b0','#f2b441','#ff4d6d'][level]);
   if($('status').textContent!==text)$('status').textContent=text;
   $('hint').textContent=hint;
   if(level)beep(level,now);
@@ -85,8 +94,25 @@ function show(level,text,hint,now){
   }
 }
 
+// شبكة الوش: بتترسم تدريجياً أول ما الوش يظهر، وبعدها العين والقزحية
+function draw(p,now){
+  const c=$('mesh'),v=$('video');
+  if(c.width!==v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight}
+  c.getContext('2d').clearRect(0,0,c.width,c.height);
+  if(!p){faceSince=0;return}
+  faceSince||=now;
+  const k=Math.min(1,(now-faceSince)/1500), t=FL.FACE_LANDMARKS_TESSELATION;
+  pen.drawConnectors(p,t.slice(0,Math.ceil(t.length*k)),{color:'#a878ff66',lineWidth:.7});
+  if(k<1)return;
+  pen.drawConnectors(p,FL.FACE_LANDMARKS_FACE_OVAL,{color:'#c9a6ff',lineWidth:2});
+  const eye=getComputedStyle(document.documentElement).getPropertyValue('--state').trim();
+  for(const set of [FL.FACE_LANDMARKS_LEFT_EYE,FL.FACE_LANDMARKS_RIGHT_EYE,FL.FACE_LANDMARKS_LEFT_IRIS,FL.FACE_LANDMARKS_RIGHT_IRIS])
+    pen.drawConnectors(p,set,{color:eye,lineWidth:2});
+}
+
 function analyse(res,now){
   const p=res.faceLandmarks[0];
+  if(!document.hidden)draw(p,now);
   if(!p){
     delete since.closed;delete since.yawn;
     const study=$('mode').value==='study';
@@ -101,26 +127,30 @@ function analyse(res,now){
   const m=res.facialTransformationMatrixes[0].data;
   const pitch=Math.atan2(m[6],m[10])*57.3, yaw=Math.asin(Math.max(-1,Math.min(1,-m[2])))*57.3;
 
+  const score=Object.fromEntries(res.faceBlendshapes[0].categories.map(c=>[c.categoryName,c.score]));
+  const blink=(score.eyeBlinkLeft+score.eyeBlinkRight)/2;
   if(!base){ // معايرة على وش السائق نفسه
-    calStart||=now;samples.push({EAR,pitch,yaw});
+    calStart||=now;samples.push({EAR,blink,pitch,yaw});
     show(1,'معايرة','بص للطريق وعينك مفتوحة 5 ثواني.',0);lastBeep=now;
     if(now-calStart>5000&&samples.length>30){
-      base={};for(const k of ['EAR','pitch','yaw'])base[k]=median(samples.map(s=>s[k]));
+      base={};for(const k of ['EAR','blink','pitch','yaw'])base[k]=median(samples.map(s=>s[k]));
     }
     return;
   }
-  const closed=EAR<base.EAR*.72;
+  const low=EAR<base.EAR*.72, shut=blink>Math.max(.5,base.blink+.25);
+  // في المذاكرة البص لتحت بيضيّق العين، فلازم القياسين يتفقوا
+  const closed=$('mode').value==='study'?low&&shut:low||shut;
   const dt=Math.min(now-last,1000);
   eyes.push({now,dt,closed});
   while(eyes.length&&now-eyes[0].now>60000)eyes.shift();
   const total=eyes.reduce((s,e)=>s+e.dt,0);
   const perclos=total>20000?eyes.reduce((s,e)=>s+(e.closed?e.dt:0),0)/total:0;
 
-  if(held('yawn',MAR>.6,1500,now)&&!latched.yawn){latched.yawn=true;yawns.push(now);record('تثاؤب')}
+  if(held('yawn',MAR>.6||score.jawOpen>.6,1500,now)&&!latched.yawn){latched.yawn=true;yawns.push(now);record('تثاؤب')}
   yawns=yawns.filter(t=>now-t<300000);
 
   const study=$('mode').value==='study';
-  const asleep=held('closed',closed,study?4000:1200,now);
+  const asleep=held('closed',closed,study?3000:1000,now);
   const nod=held('nod',Math.abs(pitch-base.pitch)>(study?30:18),study?20000:1500,now);
   const away=held('away',!study&&Math.abs(yaw-base.yaw)>30,2500,now);
   const tiredEyes=perclos>.15, tiredYawn=yawns.length>=3;
@@ -153,9 +183,10 @@ $('start').onclick=async()=>{
   $('status').textContent='بيحمّل';
   try{
     audio=new AudioContext();
-    const {FaceLandmarker,FilesetResolver}=await import(V+'/vision_bundle.mjs');
+    const {FaceLandmarker,FilesetResolver,DrawingUtils}=await import(V+'/vision_bundle.mjs');
+    FL=FaceLandmarker;pen=new DrawingUtils($('mesh').getContext('2d'));
     landmarker=await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(V+'/wasm'),
-      {baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true});
+      {baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true,outputFaceBlendshapes:true});
     $('video').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
     await $('video').play();
     navigator.wakeLock?.request('screen').catch(()=>{});
@@ -173,7 +204,25 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)record('الصفحة دخلت الخلفية');
   else navigator.wakeLock?.request('screen').catch(()=>{});
 });
-$('mode').onchange=()=>{since={};latched={};eyes=[];yawns=[]};
+$('mode').value='drive';
+for(const b of $('mode').children)b.onclick=()=>{
+  $('mode').value=b.dataset.v;
+  for(const x of $('mode').children)x.setAttribute('aria-pressed',x===b);
+  since={};latched={};eyes=[];yawns=[];
+};
+// خلفية الشبكة المتحركة
+const net=$('net'),g=net.getContext('2d');
+const dots=Array.from({length:45},()=>[Math.random(),Math.random(),Math.random()-.5,Math.random()-.5]);
+(function move(){
+  const w=net.width=innerWidth,h=net.height=innerHeight;
+  g.strokeStyle='#7b5cff33';g.fillStyle='#8fa8ff88';
+  dots.forEach((d,i)=>{
+    d[0]=(d[0]+d[2]*.0006+1)%1;d[1]=(d[1]+d[3]*.0006+1)%1;
+    g.fillRect(d[0]*w,d[1]*h,2,2);
+    for(const e of dots.slice(i+1))if(Math.hypot((d[0]-e[0])*w,(d[1]-e[1])*h)<120){g.beginPath();g.moveTo(d[0]*w,d[1]*h);g.lineTo(e[0]*w,e[1]*h);g.stroke()}
+  });
+  requestAnimationFrame(move);
+})();
 $('notify').onclick=async()=>{$('notify').textContent=await window.Notification?.requestPermission()==='granted'?'الإشعارات شغالة':'الإشعارات مش متاحة'};
 navigator.serviceWorker?.register('sw.js');
 $('save').onclick=()=>{
