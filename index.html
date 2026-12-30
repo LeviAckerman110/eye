@@ -30,10 +30,20 @@ dt{color:var(--mute);font-size:.85rem}dd{margin:0;font-size:1.5rem}
 ul{list-style:none;padding:0;color:var(--mute)}
 #gate{position:fixed;inset:0;background:#0b0718f2;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9;overflow:auto}
 #gate[hidden]{display:none}#gate div{background:#1a1233;border:1px solid var(--line);border-radius:24px;padding:20px;max-width:420px;display:grid;gap:10px;margin:auto}
+body{background:#0c0a17}
+main{max-width:960px}
+h1{font-size:1.5rem;text-align:start;border-bottom:1px solid #ffffff1a;padding-bottom:12px}
+#view{border-width:2px;box-shadow:0 12px 40px #0008;border-radius:16px}
+#status{font-size:1.5rem;background:#171329;border-radius:12px;padding:8px;border-inline-start:6px solid var(--state)}
+button{border-radius:10px;background:#171329;border-color:#ffffff1f}
+button:hover{transform:none;box-shadow:none;border-color:#9b6bff}
+#start{width:100%;font-size:1.15rem}
+label{width:100%;color:var(--mute)}
+dl div{background:#171329;border-color:#ffffff14;border-radius:12px;text-align:start}
+@media(min-width:800px){dl{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
-<canvas id="net"></canvas>
 <div id="gate" role="dialog" aria-modal="true" aria-label="الأذونات"><div>
 <h2>أذونات التطبيق</h2>
 <p>📷 <b>الكاميرا:</b> عشان يتابع العين والوش. الصورة بتتحلل على جهازك.</p>
@@ -49,6 +59,7 @@ ul{list-style:none;padding:0;color:var(--mute)}
 <p id="hint">ثبّت الموبايل قدامك وابدأ والعربية واقفة.</p>
 <div id="actions"><button id="start">ابدأ المراقبة</button>
 <button id="stop">⏹ إيقاف</button><button id="mute" aria-pressed="false">🔊 الصوت</button><button id="install">📲 نزّل التطبيق</button>
+<label>حساسية العين <input id="sens" type="range" min="0.62" max="0.82" step="0.02" value="0.72"></label>
 <button id="notify">فعّل إشعارات الخلفية</button>
 <button id="save">نزّل السجل</button></div>
 <dl>
@@ -64,7 +75,7 @@ const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const $=id=>document.getElementById(id);
 const L=[33,160,158,133,153,144], R=[362,385,387,263,373,380];
-let worker, muted=false, lastSay=-1e9, installEvent, FL, pen, faceSince=0, landmarker, audio, base=null, samples=[], calStart=0, last=0;
+let doneFrame=-1, smooth=null, wasClosed=false, lastLevel=0, worker, muted=false, lastSay=-1e9, installEvent, FL, pen, faceSince=0, landmarker, audio, base=null, samples=[], calStart=0, last=0;
 let eyes=[], yawns=[], events=[], since={}, latched={}, alerts=0, lastBeep=0, lastNote=-1e9, lastFrame=-1, frameAt=0, running=false;
 
 const median=a=>[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)];
@@ -127,7 +138,9 @@ function draw(p,now){
 }
 
 function say(text,now){
-  if(!window.speechSynthesis||now-lastSay<6000)return;
+  const level=$('status').textContent.endsWith('!')?2:1;
+  if(!window.speechSynthesis||(now-lastSay<6000&&level<=lastLevel))return;
+  lastLevel=level;
   lastSay=now;
   const u=new SpeechSynthesisUtterance(text);
   u.lang='ar-EG';u.voice=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'))??null;
@@ -143,7 +156,7 @@ function stopAll(){
   running=false;worker.terminate();hush();audio.close();
   $('video').srcObject.getTracks().forEach(t=>t.stop());$('video').srcObject=null;
   $('mesh').getContext('2d').clearRect(0,0,$('mesh').width,$('mesh').height);
-  base=null;samples=[];calStart=0;since={};latched={};eyes=[];faceSince=0;
+  base=null;smooth=null;wasClosed=false;samples=[];calStart=0;since={};latched={};eyes=[];faceSince=0;lastLevel=0;
   document.documentElement.style.removeProperty('--state');
   $('status').textContent='متوقف';$('hint').textContent='المراقبة والأصوات اتقفلت.';$('start').textContent='ابدأ المراقبة';
 }
@@ -161,13 +174,18 @@ function analyse(res,now){
   const w=$('video').videoWidth,h=$('video').videoHeight;
   const d=(a,b)=>Math.hypot((p[a].x-p[b].x)*w,(p[a].y-p[b].y)*h);
   const ear=e=>(d(e[1],e[5])+d(e[2],e[4]))/(2*d(e[0],e[3]));
-  const EAR=(ear(L)+ear(R))/2, MAR=d(13,14)/d(78,308);
+  let EAR=(ear(L)+ear(R))/2;
+  const MAR=d(13,14)/d(78,308);
   const m=res.facialTransformationMatrixes[0].data;
   const pitch=Math.atan2(m[6],m[10])*57.3, yaw=Math.asin(Math.max(-1,Math.min(1,-m[2])))*57.3;
 
   const score=Object.fromEntries(res.faceBlendshapes[0].categories.map(c=>[c.categoryName,c.score]));
-  const blink=(score.eyeBlinkLeft+score.eyeBlinkRight)/2;
-  if(!base){ // معايرة على وش السائق نفسه
+  let blink=(score.eyeBlinkLeft+score.eyeBlinkRight)/2;
+  if(base&&Math.abs(yaw-base.yaw)>20)EAR=Math.max(ear(L),ear(R));
+  smooth=smooth?{EAR:smooth.EAR*.4+EAR*.6,blink:smooth.blink*.4+blink*.6}:{EAR,blink};
+  ({EAR,blink}=smooth);
+  if(!base){
+    if(blink>.4){$('hint').textContent='افتح عينك وبص للكاميرا.';return} // معايرة على وش السائق نفسه
     calStart||=now;samples.push({EAR,blink,pitch,yaw});
     show(1,'معايرة','بص للطريق وعينك مفتوحة 5 ثواني.',0);lastBeep=now;
     if(now-calStart>5000&&samples.length>30){
@@ -175,9 +193,11 @@ function analyse(res,now){
     }
     return;
   }
-  const low=EAR<base.EAR*.72, shut=blink>Math.max(.5,base.blink+.25);
+  const k=+$('sens').value+(wasClosed?.05:0);
+  const low=EAR<base.EAR*k, shut=blink>Math.max(wasClosed?.4:.5,base.blink+.25);
   // في المذاكرة البص لتحت بيضيّق العين، فلازم القياسين يتفقوا
   const closed=$('mode').value==='study'?low&&shut:low||shut;
+  wasClosed=closed;
   $('open').textContent=Math.round(Math.min(1,EAR/base.EAR)*100)+'%';
   const dt=Math.min(now-last,1000);
   eyes.push({now,dt,closed});
@@ -213,20 +233,25 @@ function tick(){
   if(track.readyState==='ended'||track.muted||now-frameAt>4000){
     since={};show(2,'المراقبة وقفت','الكاميرا مش متاحة. اقفل البرنامج اللي بيستخدمها وحدّث الصفحة.',now);return;
   }
-  if(v.readyState>=2){analyse(landmarker.detectForVideo(v,now),now);last=now}
+  if(v.readyState>=2&&v.currentTime!==doneFrame&&now-last>=80){
+    doneFrame=v.currentTime;analyse(landmarker.detectForVideo(v,now),now);last=now}
 }
 
 $('start').onclick=async()=>{
-  if(running){base=null;samples=[];calStart=0;return} // إعادة المعايرة
+  if(running){base=null;smooth=null;samples=[];calStart=0;return} // إعادة المعايرة
   $('start').disabled=true;
   $('status').textContent='بيحمّل';
   try{
     audio=new AudioContext();
     const {FaceLandmarker,FilesetResolver,DrawingUtils}=await import(V+'/vision_bundle.mjs');
     FL=FaceLandmarker;pen=new DrawingUtils($('mesh').getContext('2d'));
-    landmarker??=await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(V+'/wasm'),
-      {baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true,outputFaceBlendshapes:true});
-    $('video').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
+    if(!landmarker){
+      const files=await FilesetResolver.forVisionTasks(V+'/wasm');
+      const make=delegate=>FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',numFaces:1,
+        minFaceDetectionConfidence:.6,minTrackingConfidence:.6,outputFacialTransformationMatrixes:true,outputFaceBlendshapes:true});
+      landmarker=await make('GPU').catch(()=>make('CPU'));
+    }
+    $('video').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
     await $('video').play();
     navigator.wakeLock?.request('screen').catch(()=>{});
     running=true;$('start').textContent='أعد المعايرة';
@@ -249,19 +274,7 @@ for(const b of $('mode').children)b.onclick=()=>{
   for(const x of $('mode').children)x.setAttribute('aria-pressed',x===b);
   since={};latched={};eyes=[];yawns=[];
 };
-// خلفية الشبكة المتحركة
-const net=$('net'),g=net.getContext('2d');
-const dots=Array.from({length:45},()=>[Math.random(),Math.random(),Math.random()-.5,Math.random()-.5]);
-(function move(){
-  const w=net.width=innerWidth,h=net.height=innerHeight;
-  g.strokeStyle='#7b5cff33';g.fillStyle='#8fa8ff88';
-  dots.forEach((d,i)=>{
-    d[0]=(d[0]+d[2]*.0006+1)%1;d[1]=(d[1]+d[3]*.0006+1)%1;
-    g.fillRect(d[0]*w,d[1]*h,2,2);
-    for(const e of dots.slice(i+1))if(Math.hypot((d[0]-e[0])*w,(d[1]-e[1])*h)<120){g.beginPath();g.moveTo(d[0]*w,d[1]*h);g.lineTo(e[0]*w,e[1]*h);g.stroke()}
-  });
-  requestAnimationFrame(move);
-})();
+
 $('notify').onclick=async()=>{$('notify').textContent=await window.Notification?.requestPermission()==='granted'?'الإشعارات شغالة':'الإشعارات مش متاحة'};
 navigator.serviceWorker?.register('sw.js');
 $('stop').onclick=stopAll;
