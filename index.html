@@ -51,11 +51,23 @@ main{padding-bottom:36px}.toolbar{display:flex;flex-wrap:wrap;align-items:center
   </aside>
  </div>
  <section class="panel" style="margin-top:16px"><div class="section-head"><h2>إعدادات المراقبة</h2><button id="saveSettings">حفظ</button></div><div class="settings">
-  <label class="field">حساسية إغلاق العين <input id="sensitivity" type="range" min=".62" max=".82" step=".01" value=".72"><span id="sensitivityValue">0.72</span></label>
+  <label class="field">طريقة ضبط حساسية العين
+   <select id="sensitivityMode">
+    <option value="auto" selected>تلقائي — Auto</option>
+    <option value="adaptive">تكيفي — Adaptive</option>
+    <option value="manual">يدوي — Manual</option>
+   </select>
+   <span id="sensitivityModeHelp">يستخدم النظام قيمة افتراضية مضبوطة مع المعايرة الشخصية.</span>
+  </label>
+  <label class="field" id="manualSensitivityField" hidden>حساسية إغلاق العين — يدوي
+   <input id="sensitivity" type="range" min=".62" max=".82" step=".01" value=".72">
+   <span id="sensitivityValue">0.72</span>
+   <span>قيمة أعلى = اكتشاف أكثر حساسية.</span>
+  </label>
   <label class="field">اسم ملف السائق <input id="profileName" maxlength="40" value="السائق الأساسي"></label>
   <label class="field">التنبيه الصوتي <select id="voiceLang"><option value="ar-EG">العربية</option><option value="en-US">English</option></select></label>
   <label class="field">إشعارات النظام <button id="notify">تفعيل الإشعارات</button></label>
- </div><p class="footnote">المعايرة شخصية لهذه الجلسة. غيّر وضع الجهاز أو الإضاءة ثم أعد المعايرة إذا تغيرت ظروف الاستخدام.</p></section>
+ </div><p class="footnote">المعايرة شخصية لهذه الجلسة. الوضع التكيفي يحدّث خط الأساس ببطء عند رصد عين مفتوحة بثقة؛ ولا يستبدل التوقف والراحة عند الشعور بالنعاس.</p></section>
  <section class="panel" style="margin-top:16px"><div class="section-head"><h2>سجل الجلسة</h2><div><button id="export">تصدير CSV</button><button id="clearLog">مسح السجل</button></div></div><ul class="events" id="eventList"><li>لا توجد أحداث مسجلة بعد.</li></ul></section>
  <p class="footnote">Driver Safety AI • Cross-Platform Development Foundation — أساس تطوير مشترك لتطبيقات Android وiOS.</p>
 </main>
@@ -85,7 +97,18 @@ function analyze(result,now){const p=result.faceLandmarks?.[0];if(!p){state.face
  state.lostSince=0;state.lostLogged=false;drawFace(p);const v=$('video'),w=v.videoWidth,h=v.videoHeight;const l=eyeRatio(p,LEFT,w,h),r=eyeRatio(p,RIGHT,w,h),ear=(l+r)/2;const mar=Math.hypot((p[13].x-p[14].x)*w,(p[13].y-p[14].y)*h)/Math.max(Math.hypot((p[78].x-p[308].x)*w,(p[78].y-p[308].y)*h),.001);const matrix=result.facialTransformationMatrixes?.[0]?.data;let pitch=0,yaw=0;if(matrix?.length>=16){pitch=Math.atan2(matrix[6],matrix[10])*57.2958;yaw=Math.asin(clamp(-matrix[2],-1,1))*57.2958}
  const blend=result.faceBlendshapes?.[0]?.categories??[];const scores=Object.fromEntries(blend.map(c=>[c.categoryName,c.score]));const blink=((scores.eyeBlinkLeft??0)+(scores.eyeBlinkRight??0))/2;const jaw=scores.jawOpen??0;
  if(!state.baseline){if(blink>.35)return;state.calStart ||=now;state.samples.push({ear,blink,pitch,yaw});$('visionQuality').textContent='معايرة';setStatus(1,'معايرة شخصية','انظر للكاميرا بعينين مفتوحتين وحافظ على وضع رأس طبيعي.');if(now-state.calStart>=5000&&state.samples.length>=25){state.baseline={ear:median(state.samples.map(s=>s.ear)),blink:median(state.samples.map(s=>s.blink)),pitch:median(state.samples.map(s=>s.pitch)),yaw:median(state.samples.map(s=>s.yaw))};logEvent('اكتملت معايرة الوجه')}return}
- const base=state.baseline;const sensitivity=Number($('sensitivity').value);const leftClosed=l<base.ear*sensitivity,rightClosed=r<base.ear*sensitivity;const blinkClosed=blink>Math.max(.5,base.blink+.22);const eyesClosed=state.mode==='study'?(leftClosed&&rightClosed&&blinkClosed):(leftClosed||rightClosed||blinkClosed);
+ const base=state.baseline;
+ const mode=$('sensitivityMode').value;
+ const sensitivity=mode==='manual'?Number($('sensitivity').value):0.72;
+ const leftClosed=l<base.ear*sensitivity,rightClosed=r<base.ear*sensitivity;const blinkClosed=blink>Math.max(.5,base.blink+.22);const eyesClosed=state.mode==='study'?(leftClosed&&rightClosed&&blinkClosed):(leftClosed||rightClosed||blinkClosed);
+ // Conservative adaptive baseline: learn only from confidently open eyes and neutral head pose.
+ if(mode==='adaptive'&&!eyesClosed&&blink<Math.max(.25,base.blink+.08)&&Math.abs(pitch-base.pitch)<10&&Math.abs(yaw-base.yaw)<12&&mar<.45){
+  const openCandidate=(l+r)/2;
+  if(openCandidate>base.ear*.95&&openCandidate<base.ear*1.35){
+   base.ear=base.ear*.9995+openCandidate*.0005;
+   state.adaptiveUpdates++;
+  }
+ }
  const dt=Math.min(1000,Math.max(0,now-(state.lastMetricAt??now)));state.lastMetricAt=now;if(dt>0){state.eyes.push({t:now,dt,closed:eyesClosed});while(state.eyes.length&&now-state.eyes[0].t>60000)state.eyes.shift()}
  const duration=state.eyes.reduce((a,e)=>a+e.dt,0),closedTime=state.eyes.reduce((a,e)=>a+(e.closed?e.dt:0),0),perclos=duration>=15000?closedTime/duration:0;
  $('eyeOpen').textContent=Math.round(clamp(ear/base.ear,0,1.5)*100)+'%';$('perclos').textContent=duration>=15000?Math.round(perclos*100)+'%':'جارٍ الحساب';$('headPose').textContent=`${Math.round(pitch-base.pitch)}° / ${Math.round(yaw-base.yaw)}°`;
@@ -120,9 +143,20 @@ async function startMonitoring(){if(state.running)return;const start=$('start');
 $('start').addEventListener('click',()=>state.running?resetAnalysis():startMonitoring());$('stop').addEventListener('click',stopMonitoring);$('recalibrate').addEventListener('click',()=>{if(state.running)resetAnalysis();else toast('ابدأ المراقبة أولًا.')});
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{state.mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});if(state.running)resetAnalysis()}));
 $('mute').addEventListener('click',()=>{state.muted=!state.muted;$('mute').textContent=state.muted?'🔇 الصوت مكتوم':'🔊 الصوت يعمل';$('mute').setAttribute('aria-pressed',String(state.muted));if(state.muted)window.speechSynthesis?.cancel?.()});
+function updateSensitivityControls(){
+ const mode=$('sensitivityMode').value;
+ $('manualSensitivityField').hidden=mode!=='manual';
+ $('sensitivityModeHelp').textContent=mode==='manual'
+  ?'اضبط العتبة يدويًا. قيمة أعلى تعني اكتشاف إغلاق العين عند فتحة أكبر.'
+  :mode==='adaptive'
+   ?'يتكيف خط الأساس ببطء مع قراءات العين المفتوحة الموثوقة فقط.'
+   :'يستخدم النظام عتبة تلقائية ثابتة مع المعايرة الشخصية.';
+}
 $('sensitivity').addEventListener('input',e=>$('sensitivityValue').textContent=Number(e.target.value).toFixed(2));
-$('saveSettings').addEventListener('click',()=>{try{localStorage.setItem('dsa-settings',JSON.stringify({sensitivity:$('sensitivity').value,profileName:$('profileName').value,voiceLang:$('voiceLang').value}));toast('تم حفظ الإعدادات على هذا الجهاز.')}catch{toast('تعذر حفظ الإعدادات في المتصفح.')}});
-try{const s=JSON.parse(localStorage.getItem('dsa-settings')||'{}');if(s.sensitivity){$('sensitivity').value=s.sensitivity;$('sensitivityValue').textContent=Number(s.sensitivity).toFixed(2)}if(s.profileName)$('profileName').value=s.profileName;if(s.voiceLang)$('voiceLang').value=s.voiceLang}catch{}
+$('sensitivityMode').addEventListener('change',()=>{updateSensitivityControls();if(state.running)toast('تم تغيير وضع الحساسية. أعد المعايرة لتطبيقه من بداية نظيفة.')});
+$('saveSettings').addEventListener('click',()=>{try{localStorage.setItem('dsa-settings',JSON.stringify({sensitivity:$('sensitivity').value,sensitivityMode:$('sensitivityMode').value,profileName:$('profileName').value,voiceLang:$('voiceLang').value}));toast('تم حفظ الإعدادات على هذا الجهاز.')}catch{toast('تعذر حفظ الإعدادات في المتصفح.')}});
+try{const s=JSON.parse(localStorage.getItem('dsa-settings')||'{}');if(s.sensitivity){$('sensitivity').value=s.sensitivity;$('sensitivityValue').textContent=Number(s.sensitivity).toFixed(2)}if(s.sensitivityMode&&['auto','adaptive','manual'].includes(s.sensitivityMode))$('sensitivityMode').value=s.sensitivityMode;if(s.profileName)$('profileName').value=s.profileName;if(s.voiceLang)$('voiceLang').value=s.voiceLang}catch{}
+updateSensitivityControls();
 $('notify').addEventListener('click',async()=>{if(!('Notification'in window)){toast('الإشعارات غير مدعومة في هذا المتصفح.');return}const p=await Notification.requestPermission();$('notify').textContent=p==='granted'?'الإشعارات مفعّلة':'تفعيل الإشعارات';toast(p==='granted'?'تم تفعيل الإشعارات.':'لم يتم منح إذن الإشعارات.')});
 $('export').addEventListener('click',()=>{if(!state.events.length){toast('لا توجد أحداث لتصديرها.');return}const rows=[['time','event'],...state.events.map(e=>[e.time,e.type])];const csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\\r\\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='driver-safety-session.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('clearLog').addEventListener('click',()=>{state.events=[];$('eventList').innerHTML='<li>لا توجد أحداث مسجلة بعد.</li>';toast('تم مسح سجل الجلسة الحالية.')});

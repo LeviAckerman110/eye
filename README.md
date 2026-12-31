@@ -26,3 +26,10 @@ Keep the inference and scoring layer platform-independent, then wrap/reimplement
 
 ## Icon compatibility update
 The app now uses one consistent purple/teal eye mark across the header, browser favicon, and install icons. PNG icons are supplied at 180, 192, and 512 pixels for broad iOS/Android/browser compatibility; a clean SVG is supplied for modern browsers. The service-worker cache name was bumped to v3 to invalidate the prior shell cache.
+
+
+## Eye sensitivity modes (v4)
+- Auto: uses a fixed normalized eye-closure threshold (0.72) with session calibration.
+- Manual: exposes the threshold slider (0.62–0.82). A higher value triggers closure detection at a larger remaining eye opening, so it is more sensitive.
+- Adaptive: uses the same threshold while slowly updating the open-eye baseline only when both eyes appear open, blink confidence is low, and head pose is near the calibrated neutral position. This is a conservative heuristic, not a clinically validated adaptive model.
+Settings are stored locally in the browser.
