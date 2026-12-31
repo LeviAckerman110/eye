@@ -22,3 +22,7 @@ This is a research and development foundation, not a certified driver-monitoring
 
 ## Cross-platform roadmap
 Keep the inference and scoring layer platform-independent, then wrap/reimplement camera, notifications, background execution, and lifecycle adapters for Android/iOS. PWA is the current shared prototype; this ZIP does not claim to be a native Android/iOS app or an automotive-certified product.
+
+
+## Icon compatibility update
+The app now uses one consistent purple/teal eye mark across the header, browser favicon, and install icons. PNG icons are supplied at 180, 192, and 512 pixels for broad iOS/Android/browser compatibility; a clean SVG is supplied for modern browsers. The service-worker cache name was bumped to v3 to invalidate the prior shell cache.

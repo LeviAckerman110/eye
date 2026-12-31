@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0916">
-<meta name="description" content="Driver Safety AI — on-device driver fatigue and attention monitoring prototype.">
+<meta name="description" content="Driver Safety AI — smart driver monitoring and fatigue analysis.">
 <title>Driver Safety AI | Smart Monitoring</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="./assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="./assets/icon-180.png">
 <style>
 :root{color-scheme:dark;--bg:#0b0916;--panel:#151226;--panel2:#1b1730;--line:#30284b;--ink:#f6f2ff;--muted:#aaa3bd;--accent:#a26bff;--teal:#42dcb0;--warn:#f3b84e;--danger:#ff5b75;--state:var(--teal);font-family:Inter,"Segoe UI",Tahoma,sans-serif}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#302052 0,transparent 48%),var(--bg);color:var(--ink);line-height:1.55}
@@ -25,7 +27,7 @@ main{padding-bottom:36px}.toolbar{display:flex;flex-wrap:wrap;align-items:center
  <p>ابدأ والكاميرا في وضع ثابت، والسيارة متوقفة. لا تستخدم التطبيق بديلًا عن الراحة أو أنظمة السلامة المعتمدة.</p>
  <div class="dialog-actions"><button class="primary" id="continueBtn">متابعة</button><button id="dismissGate">لاحقًا</button></div></section>
 </div>
-<header><div class="brand"><img src="./assets/icon-192.webp" alt=""><div><h1>Driver Safety AI</h1><p>Smart Driver Monitoring System</p></div></div><span class="pill">ON-DEVICE COMPUTER VISION</span></header>
+<header><div class="brand"><img src="./assets/icon-192.png" alt="Driver Safety AI" width="48" height="48"><div><h1>Driver Safety AI</h1><p>Smart Driver Monitoring System</p></div></div><span class="pill">ON-DEVICE COMPUTER VISION</span></header>
 <main>
  <div class="toolbar"><div class="mode" role="group" aria-label="وضع الاستخدام"><button class="active" data-mode="drive" aria-pressed="true">🚗 القيادة</button><button data-mode="study" aria-pressed="false">📚 المذاكرة</button></div><button id="recalibrate" class="subtle">إعادة المعايرة</button><button id="install" class="subtle">تثبيت التطبيق</button></div>
  <div class="layout">
@@ -55,7 +57,7 @@ main{padding-bottom:36px}.toolbar{display:flex;flex-wrap:wrap;align-items:center
   <label class="field">إشعارات النظام <button id="notify">تفعيل الإشعارات</button></label>
  </div><p class="footnote">المعايرة شخصية لهذه الجلسة. غيّر وضع الجهاز أو الإضاءة ثم أعد المعايرة إذا تغيرت ظروف الاستخدام.</p></section>
  <section class="panel" style="margin-top:16px"><div class="section-head"><h2>سجل الجلسة</h2><div><button id="export">تصدير CSV</button><button id="clearLog">مسح السجل</button></div></div><ul class="events" id="eventList"><li>لا توجد أحداث مسجلة بعد.</li></ul></section>
- <p class="footnote">Driver Safety AI • prepared by {ENG.Aly} </p>
+ <p class="footnote">Driver Safety AI • Cross-Platform Development Foundation — أساس تطوير مشترك لتطبيقات Android وiOS.</p>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
