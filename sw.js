@@ -1,7 +1,5 @@
-// الشبكة أولاً، ولو مفيش نت نرجع للنسخة المحفوظة
-self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET')return;
-  e.respondWith(fetch(e.request).then(res=>{
-    const copy=res.clone();caches.open('safety-v1').then(c=>c.put(e.request,copy));return res;
-  }).catch(()=>caches.match(e.request)));
-});
+const CACHE='driver-safety-shell-v2';
+const CORE=['./','./index.html','./manifest.json','./assets/icon.svg','./assets/icon-192.webp','./assets/icon-512.webp'];
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE);await self.skipWaiting()})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET'||new URL(req.url).origin!==self.location.origin)return;event.respondWith((async()=>{const cached=await caches.match(req);if(cached)return cached;try{const response=await fetch(req);if(response.ok){const cache=await caches.open(CACHE);cache.put(req,response.clone())}return response}catch{return cached||Response.error()}})())});

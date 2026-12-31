@@ -2,308 +2,133 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Driver Safety AI</title>
-<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0916">
+<meta name="description" content="Driver Safety AI — on-device driver fatigue and attention monitoring prototype.">
+<title>Driver Safety AI | Smart Monitoring</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
 <style>
-:root{--bg:#0b0718;--panel:#1a1233cc;--line:#4a3685;--ink:#f4f0ff;--mute:#aba0cc;--state:#a26bff;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at 50% 0,#2a1658,var(--bg) 60%) fixed var(--bg);color:var(--ink);font:16px/1.6 Tahoma,"Segoe UI",sans-serif}
-#net{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
-main{max-width:720px;margin:auto;padding:16px;text-align:center}
-h1{font-size:2.2rem;margin:8px 0;direction:ltr;background:linear-gradient(90deg,#c56bff,#6b9dff,#e27bd0);-webkit-background-clip:text;background-clip:text;color:transparent}
-#mode{display:inline-flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px;margin-bottom:12px}
-button{font:inherit;font-weight:bold;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:10px 22px;background:var(--panel);cursor:pointer;transition:transform .15s,box-shadow .15s}
-button:hover{transform:translateY(-2px);box-shadow:0 0 18px #8b45ff88}
-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-button[aria-pressed=true],#start{background:linear-gradient(135deg,#9b3dff,#6a35e8);border-color:#b98aff}
-#start::before{content:"▶  "}#notify::before{content:"🔔  "}#save::before{content:"⬇  "}
-#actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-#view{position:relative;border:3px solid var(--state);box-shadow:0 0 30px var(--state);border-radius:24px;overflow:hidden;background:#000;min-height:240px}
-video{display:block;width:100%;transform:scaleX(-1)}
-#mesh{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
-#status{font-size:2rem;font-weight:bold;color:var(--state);margin:12px 0 0}
-#hint{color:var(--mute);margin:0 0 12px;min-height:1.6em}
-dl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:16px 0}
-dl div{background:var(--panel);border:1px solid var(--line);padding:10px;border-radius:16px}
-dt{color:var(--mute);font-size:.85rem}dd{margin:0;font-size:1.5rem}
-ul{list-style:none;padding:0;color:var(--mute)}
-#gate{position:fixed;inset:0;background:#0b0718f2;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9;overflow:auto}
-#gate[hidden]{display:none}#gate div{background:#1a1233;border:1px solid var(--line);border-radius:24px;padding:20px;max-width:420px;display:grid;gap:10px;margin:auto}
-body{background:#0c0a17}
-main{max-width:960px}
-h1{font-size:1.5rem;text-align:start;border-bottom:1px solid #ffffff1a;padding-bottom:12px}
-#view{border-width:2px;box-shadow:0 12px 40px #0008;border-radius:16px}
-#status{font-size:1.5rem;background:#171329;border-radius:12px;padding:8px;border-inline-start:6px solid var(--state)}
-button{border-radius:10px;background:#171329;border-color:#ffffff1f}
-button:hover{transform:none;box-shadow:none;border-color:#9b6bff}
-#start{width:100%;font-size:1.15rem}
-label{width:100%;color:var(--mute)}
-dl div{background:#171329;border-color:#ffffff14;border-radius:12px;text-align:start}
-@media(min-width:800px){dl{grid-template-columns:repeat(4,1fr)}}
+:root{color-scheme:dark;--bg:#0b0916;--panel:#151226;--panel2:#1b1730;--line:#30284b;--ink:#f6f2ff;--muted:#aaa3bd;--accent:#a26bff;--teal:#42dcb0;--warn:#f3b84e;--danger:#ff5b75;--state:var(--teal);font-family:Inter,"Segoe UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#302052 0,transparent 48%),var(--bg);color:var(--ink);line-height:1.55}
+button,input,select{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:11px 15px;border-radius:12px;cursor:pointer;font-weight:650}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:linear-gradient(135deg,#9654f5,#6441c7);border-color:#b58aff}button.subtle{background:transparent}button.active{border-color:var(--accent);background:#38265b}
+header,main{width:min(1120px,calc(100% - 28px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:22px 0 14px;gap:12px}h1{font-size:clamp(1.35rem,3vw,2rem);margin:0;direction:ltr;text-align:left}header p{margin:3px 0 0;color:var(--muted);font-size:.88rem}.brand{display:flex;align-items:center;gap:12px}.brand img{width:48px;height:48px}.pill{font-size:.78rem;border:1px solid var(--line);border-radius:99px;padding:5px 10px;color:var(--muted)}
+main{padding-bottom:36px}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px}.mode{display:flex;gap:6px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.mode button{border:0;padding:8px 14px}.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr);gap:16px}.panel{background:linear-gradient(145deg,#19152b,#121020);border:1px solid var(--line);border-radius:20px;padding:16px;min-width:0}.panel h2{font-size:1rem;margin:0 0 12px}.camera{position:relative;background:#05040a;border:2px solid var(--state);border-radius:16px;overflow:hidden;min-height:230px}.camera video{display:block;width:100%;max-height:520px;object-fit:cover;transform:scaleX(-1)}.camera canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}.camera-placeholder{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);padding:20px}.camera-placeholder b{font-size:2rem;color:var(--accent)}.status{margin:12px 0 2px;font-size:1.25rem;font-weight:800;color:var(--state)}.hint{margin:0;color:var(--muted);font-size:.9rem;min-height:2.8em}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.actions #start{flex:1 1 180px}.side-stack{display:grid;gap:16px;align-content:start}.risk{display:flex;align-items:center;gap:15px}.gauge{--p:0;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--state) calc(var(--p)*1%),#302a42 0);position:relative;flex:none}.gauge:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#171329}.gauge strong{position:relative;font-size:1.65rem}.risk-copy b{display:block;font-size:1rem}.risk-copy span{font-size:.83rem;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{background:#100e1d;border:1px solid #28223c;border-radius:13px;padding:11px}.metric small{display:block;color:var(--muted);font-size:.78rem}.metric strong{font-size:1.25rem;display:block;margin-top:3px}.metric em{font-style:normal;color:var(--muted);font-size:.72rem}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.section-head h2{margin:0}.events{list-style:none;padding:0;margin:10px 0 0;max-height:230px;overflow:auto}.events li{padding:8px 2px;border-bottom:1px solid #ffffff0c;font-size:.84rem;color:#d9d3e8}.events time{color:var(--muted);margin-inline-end:8px}.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:5px;color:var(--muted);font-size:.85rem}.field input,.field select{width:100%;accent-color:var(--accent)}.footnote{font-size:.78rem;color:var(--muted);margin:14px 0 0}.danger-note{border-inline-start:3px solid var(--warn);padding:8px 12px;background:#f3b84e0c;color:#d7c9a8;border-radius:8px;font-size:.82rem;margin-top:14px}.overlay{position:fixed;inset:0;background:#080611ed;z-index:10;display:grid;place-items:center;padding:20px}.overlay[hidden]{display:none}.dialog{width:min(480px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}.dialog h2{margin-top:0}.dialog p{color:var(--muted)}.dialog-actions{display:flex;gap:8px;flex-wrap:wrap}.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#29213e;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:20;display:none;max-width:90vw}.toast.show{display:block}
+@media(max-width:760px){.layout{grid-template-columns:1fr}header{align-items:flex-start}.pill{display:none}.camera{min-height:200px}.settings{grid-template-columns:1fr 1fr}}@media(max-width:420px){.settings{grid-template-columns:1fr}.panel{padding:13px}.toolbar{align-items:stretch}.mode{flex:1;justify-content:center}}
 </style>
 </head>
 <body>
-<div id="gate" role="dialog" aria-modal="true" aria-label="الأذونات"><div>
-<h2>أذونات التطبيق</h2>
-<p>📷 <b>الكاميرا:</b> عشان يتابع العين والوش. الصورة بتتحلل على جهازك.</p>
-<p>🔔 <b>الإشعارات:</b> عشان ينبهك وإنت فاتح حاجة تانية.</p>
-<p id="perm"></p>
-<button id="allow">اسمح وابدأ</button><button id="later">مش دلوقتي</button>
-</div></div>
+<div class="overlay" id="permissionGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+ <section class="dialog"><h2 id="gateTitle">مرحبًا بك في Driver Safety AI</h2>
+ <p>يحلّل التطبيق ملامح الوجه محليًا على جهازك لمتابعة مؤشرات مثل إغلاق العين والتثاؤب واتجاه الرأس. لا يتم رفع فيديو الكاميرا إلى خادم.</p>
+ <p>ابدأ والكاميرا في وضع ثابت، والسيارة متوقفة. لا تستخدم التطبيق بديلًا عن الراحة أو أنظمة السلامة المعتمدة.</p>
+ <div class="dialog-actions"><button class="primary" id="continueBtn">متابعة</button><button id="dismissGate">لاحقًا</button></div></section>
+</div>
+<header><div class="brand"><img src="./assets/icon-192.webp" alt=""><div><h1>Driver Safety AI</h1><p>Smart Driver Monitoring System</p></div></div><span class="pill">ON-DEVICE COMPUTER VISION</span></header>
 <main>
-<h1>Driver Safety AI</h1>
-<div id="mode"><button data-v="drive" aria-pressed="true">🚗 سواقة</button><button data-v="study" aria-pressed="false">📚 مذاكرة</button></div>
-<div id="view"><video id="video" playsinline muted></video><canvas id="mesh"></canvas></div>
-<p id="status" role="status" aria-live="assertive">جاهز</p>
-<p id="hint">ثبّت الموبايل قدامك وابدأ والعربية واقفة.</p>
-<div id="actions"><button id="start">ابدأ المراقبة</button>
-<button id="stop">⏹ إيقاف</button><button id="mute" aria-pressed="false">🔊 الصوت</button><button id="install">📲 نزّل التطبيق</button>
-<label>حساسية العين <input id="sens" type="range" min="0.62" max="0.82" step="0.02" value="0.72"></label>
-<button id="notify">فعّل إشعارات الخلفية</button>
-<button id="save">نزّل السجل</button></div>
-<dl>
-<div><dt>فتحة العين</dt><dd id="open">-</dd></div>
-<div><dt>إغلاق العين في آخر دقيقة</dt><dd id="perclos">0%</dd></div>
-<div><dt>تثاؤب في آخر 5 دقايق</dt><dd id="yawns">0</dd></div>
-<div><dt>إنذارات</dt><dd id="alerts">0</dd></div>
-</dl>
-<ul id="log"></ul>
+ <div class="toolbar"><div class="mode" role="group" aria-label="وضع الاستخدام"><button class="active" data-mode="drive" aria-pressed="true">🚗 القيادة</button><button data-mode="study" aria-pressed="false">📚 المذاكرة</button></div><button id="recalibrate" class="subtle">إعادة المعايرة</button><button id="install" class="subtle">تثبيت التطبيق</button></div>
+ <div class="layout">
+  <section class="panel">
+   <h2>المراقبة المباشرة</h2>
+   <div class="camera" id="cameraBox"><video id="video" playsinline muted></video><canvas id="mesh"></canvas><div class="camera-placeholder" id="cameraPlaceholder"><b>◎</b><span>الكاميرا غير مفعّلة</span></div></div>
+   <div class="status" id="status" role="status" aria-live="polite">جاهز للمراقبة</div><p class="hint" id="hint">ثبّت الجهاز بحيث يظهر وجهك بوضوح، وابدأ والسيارة متوقفة.</p>
+   <div class="actions"><button class="primary" id="start">ابدأ المراقبة</button><button id="stop" disabled>إيقاف</button><button id="mute" aria-pressed="false">🔊 الصوت يعمل</button></div>
+   <p class="danger-note">تنبيه السلامة: لا تضبط الهاتف أو تتفاعل مع الشاشة أثناء القيادة. إذا شعرت بالنعاس فتوقف في مكان آمن فورًا.</p>
+  </section>
+  <aside class="side-stack">
+   <section class="panel"><h2>مؤشر مؤشرات التعب</h2><div class="risk"><div class="gauge" id="gauge" style="--p:0"><strong id="riskValue">—</strong></div><div class="risk-copy"><b id="riskLabel">بانتظار البيانات</b><span id="riskReason">تبدأ القراءة بعد معايرة الوجه.</span></div></div><p class="footnote">مؤشر تجريبي مبني على مؤشرات بصرية، وليس تشخيصًا طبيًا أو ضمانًا لسلامة القيادة.</p></section>
+   <section class="panel"><h2>القياسات المباشرة</h2><div class="metrics">
+    <div class="metric"><small>فتحة العين (متوسط)</small><strong id="eyeOpen">—</strong><em>نسبة إلى خط الأساس</em></div>
+    <div class="metric"><small>إغلاق العين PERCLOS</small><strong id="perclos">—</strong><em>نافذة متحركة 60 ثانية</em></div>
+    <div class="metric"><small>التثاؤب</small><strong id="yawns">0</strong><em>آخر 5 دقائق</em></div>
+    <div class="metric"><small>اتجاه الرأس</small><strong id="headPose">—</strong><em>تقدير زاوية الوجه</em></div>
+    <div class="metric"><small>جودة الرؤية</small><strong id="visionQuality">—</strong><em>إضاءة وظهور الوجه</em></div>
+    <div class="metric"><small>التنبيهات</small><strong id="alertCount">0</strong><em>الجلسة الحالية</em></div>
+   </div></section>
+  </aside>
+ </div>
+ <section class="panel" style="margin-top:16px"><div class="section-head"><h2>إعدادات المراقبة</h2><button id="saveSettings">حفظ</button></div><div class="settings">
+  <label class="field">حساسية إغلاق العين <input id="sensitivity" type="range" min=".62" max=".82" step=".01" value=".72"><span id="sensitivityValue">0.72</span></label>
+  <label class="field">اسم ملف السائق <input id="profileName" maxlength="40" value="السائق الأساسي"></label>
+  <label class="field">التنبيه الصوتي <select id="voiceLang"><option value="ar-EG">العربية</option><option value="en-US">English</option></select></label>
+  <label class="field">إشعارات النظام <button id="notify">تفعيل الإشعارات</button></label>
+ </div><p class="footnote">المعايرة شخصية لهذه الجلسة. غيّر وضع الجهاز أو الإضاءة ثم أعد المعايرة إذا تغيرت ظروف الاستخدام.</p></section>
+ <section class="panel" style="margin-top:16px"><div class="section-head"><h2>سجل الجلسة</h2><div><button id="export">تصدير CSV</button><button id="clearLog">مسح السجل</button></div></div><ul class="events" id="eventList"><li>لا توجد أحداث مسجلة بعد.</li></ul></section>
+ <p class="footnote">Driver Safety AI • Cross-Platform Development Foundation — أساس تطوير مشترك لتطبيقات Android وiOS.</p>
 </main>
+<div class="toast" id="toast" role="status"></div>
 <script type="module">
-const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const TASKS_VERSION='0.10.14';
+const CDN=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}`;
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const $=id=>document.getElementById(id);
-const L=[33,160,158,133,153,144], R=[362,385,387,263,373,380];
-let doneFrame=-1, smooth=null, wasClosed=false, lastLevel=0, worker, muted=false, lastSay=-1e9, installEvent, FL, pen, faceSince=0, landmarker, audio, base=null, samples=[], calStart=0, last=0;
-let eyes=[], yawns=[], events=[], since={}, latched={}, alerts=0, lastBeep=0, lastNote=-1e9, lastFrame=-1, frameAt=0, running=false;
-
-const median=a=>[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)];
-
-// يرجّع true لو الحالة مستمرة أطول من المدة المطلوبة
-function held(key,cond,ms,now){
-  if(!cond){delete since[key];latched[key]=false;return false}
-  since[key]??=now;
-  return now-since[key]>=ms;
+const LEFT=[33,160,158,133,153,144], RIGHT=[362,385,387,263,373,380];
+const state={running:false,mode:'drive',muted:false,landmarker:null,draw:null,worker:null,stream:null,audio:null,baseline:null,samples:[],calStart:0,lastFrame:-1,lastProcess:0,faceSince:0,closedSince:0,yawnSince:0,nodSince:0,awaySince:0,lastBeep:0,lastSpeech:0,lastAlert:0,alerts:0,eyes:[],yawns:[],events:[],sessionStart:null,installPrompt:null,rafFallback:null,lastGoodFrame:0,lowLight:false};
+const median=a=>{const x=[...a].sort((m,n)=>m-n);return x[Math.floor(x.length/2)]??0};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
+function logEvent(type){const e={time:new Date().toISOString(),type};state.events.push(e);const li=document.createElement('li');const t=document.createElement('time');t.textContent=new Date(e.time).toLocaleTimeString('ar-EG');li.append(t,document.createTextNode(type));if($('eventList').firstElementChild?.textContent?.includes('لا توجد'))$('eventList').replaceChildren();$('eventList').prepend(li);$('alertCount').textContent=String(state.alerts)}
+function setStatus(level,title,hint){const colors=['#42dcb0','#f3b84e','#ff5b75'];document.documentElement.style.setProperty('--state',colors[level]);$('status').textContent=title;$('hint').textContent=hint;if(level>0&&!state.muted)alertUser(level,title,hint)}
+function alertUser(level,title,hint){const now=performance.now();if(now-state.lastBeep>(level===2?2500:8000)){state.lastBeep=now;try{if(state.audio?.state==='running'){const o=state.audio.createOscillator(),g=state.audio.createGain();o.frequency.value=level===2?1050:620;g.gain.value=level===2?.22:.1;o.connect(g).connect(state.audio.destination);o.start();o.stop(state.audio.currentTime+.22)}}catch{}if(level===2)navigator.vibrate?.([250,120,250])}
+ if(now-state.lastSpeech>7000&&'speechSynthesis'in window){state.lastSpeech=now;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(title+'. '+hint);u.lang=$('voiceLang').value;speechSynthesis.speak(u)}catch{}}
+ if(level===2&&document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification(title,{body:hint,tag:'driver-safety-alert',renotify:false})}catch{}}}
+function clearMetrics(){['eyeOpen','perclos','headPose','visionQuality'].forEach(id=>$(id).textContent='—');$('yawns').textContent='0';$('riskValue').textContent='—';$('riskLabel').textContent='بانتظار البيانات';$('riskReason').textContent='تبدأ القراءة بعد معايرة الوجه.';$('gauge').style.setProperty('--p',0)}
+function resetAnalysis(){state.baseline=null;state.samples=[];state.calStart=0;state.faceSince=0;state.closedSince=0;state.yawnSince=0;state.nodSince=0;state.awaySince=0;state.eyes=[];state.yawns=[];state.lastFrame=-1;clearMetrics();setStatus(1,'جاري إعادة المعايرة','انظر إلى الكاميرا بعينين مفتوحتين لمدة 5 ثوانٍ.')}
+function stopMonitoring(){if(!state.running&&!state.stream)return;state.running=false;if(state.worker){state.worker.terminate();state.worker=null}if(state.rafFallback)cancelAnimationFrame(state.rafFallback);state.rafFallback=null;state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;$('video').srcObject=null;$('cameraPlaceholder').hidden=false;try{state.audio?.close()}catch{}state.audio=null;window.window.speechSynthesis?.cancel?.();navigator.vibrate?.(0);$('mesh').getContext('2d').clearRect(0,0,$('mesh').width,$('mesh').height);$('start').disabled=false;$('stop').disabled=true;$('start').textContent='ابدأ المراقبة';setStatus(0,'المراقبة متوقفة','يمكنك بدء جلسة جديدة عندما تكون مستعدًا.');}
+function eyeRatio(p,ids,w,h){const d=(a,b)=>Math.hypot((p[a].x-p[b].x)*w,(p[a].y-p[b].y)*h);return (d(ids[1],ids[5])+d(ids[2],ids[4]))/(2*Math.max(d(ids[0],ids[3]),.001))}
+function drawFace(p){const c=$('mesh'),v=$('video');if(!v.videoWidth)return;if(c.width!==v.videoWidth||c.height!==v.videoHeight){c.width=v.videoWidth;c.height=v.videoHeight}const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!p)return;const pairs=[LEFT,RIGHT];x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--state');x.lineWidth=2;for(const ids of pairs){x.beginPath();ids.forEach((id,i)=>{const px=p[id].x*c.width,py=p[id].y*c.height;i?x.lineTo(px,py):x.moveTo(px,py)});x.closePath();x.stroke()}}
+function setRisk(score,reason){const level=score>=70?2:score>=35?1:0;$('riskValue').textContent=String(score);$('gauge').style.setProperty('--p',score);$('riskLabel').textContent=score>=70?'مؤشرات مرتفعة':score>=35?'يُنصح بالانتباه':'المؤشرات منخفضة';$('riskReason').textContent=reason;document.documentElement.style.setProperty('--state',level===2?'#ff5b75':level===1?'#f3b84e':'#42dcb0');return level}
+function analyze(result,now){const p=result.faceLandmarks?.[0];if(!p){state.faceSince=0;state.closedSince=0;state.yawnSince=0;$('visionQuality').textContent='لا يوجد وجه';setRisk(0,'تعذّر تحليل الوجه؛ لا تعتبر هذه حالة آمنة.');if(!state.lostSince)state.lostSince=now;const limit=state.mode==='drive'?2500:10000;if(now-state.lostSince>limit){setStatus(2,'المراقبة غير متاحة','الوجه غير ظاهر. أعد ضبط الكاميرا؛ لا تعتمد على التطبيق أثناء فقدان الوجه.');if(!state.lostLogged){logEvent('فقدان الوجه / المراقبة غير متاحة');state.lostLogged=true}}return}
+ state.lostSince=0;state.lostLogged=false;drawFace(p);const v=$('video'),w=v.videoWidth,h=v.videoHeight;const l=eyeRatio(p,LEFT,w,h),r=eyeRatio(p,RIGHT,w,h),ear=(l+r)/2;const mar=Math.hypot((p[13].x-p[14].x)*w,(p[13].y-p[14].y)*h)/Math.max(Math.hypot((p[78].x-p[308].x)*w,(p[78].y-p[308].y)*h),.001);const matrix=result.facialTransformationMatrixes?.[0]?.data;let pitch=0,yaw=0;if(matrix?.length>=16){pitch=Math.atan2(matrix[6],matrix[10])*57.2958;yaw=Math.asin(clamp(-matrix[2],-1,1))*57.2958}
+ const blend=result.faceBlendshapes?.[0]?.categories??[];const scores=Object.fromEntries(blend.map(c=>[c.categoryName,c.score]));const blink=((scores.eyeBlinkLeft??0)+(scores.eyeBlinkRight??0))/2;const jaw=scores.jawOpen??0;
+ if(!state.baseline){if(blink>.35)return;state.calStart ||=now;state.samples.push({ear,blink,pitch,yaw});$('visionQuality').textContent='معايرة';setStatus(1,'معايرة شخصية','انظر للكاميرا بعينين مفتوحتين وحافظ على وضع رأس طبيعي.');if(now-state.calStart>=5000&&state.samples.length>=25){state.baseline={ear:median(state.samples.map(s=>s.ear)),blink:median(state.samples.map(s=>s.blink)),pitch:median(state.samples.map(s=>s.pitch)),yaw:median(state.samples.map(s=>s.yaw))};logEvent('اكتملت معايرة الوجه')}return}
+ const base=state.baseline;const sensitivity=Number($('sensitivity').value);const leftClosed=l<base.ear*sensitivity,rightClosed=r<base.ear*sensitivity;const blinkClosed=blink>Math.max(.5,base.blink+.22);const eyesClosed=state.mode==='study'?(leftClosed&&rightClosed&&blinkClosed):(leftClosed||rightClosed||blinkClosed);
+ const dt=Math.min(1000,Math.max(0,now-(state.lastMetricAt??now)));state.lastMetricAt=now;if(dt>0){state.eyes.push({t:now,dt,closed:eyesClosed});while(state.eyes.length&&now-state.eyes[0].t>60000)state.eyes.shift()}
+ const duration=state.eyes.reduce((a,e)=>a+e.dt,0),closedTime=state.eyes.reduce((a,e)=>a+(e.closed?e.dt:0),0),perclos=duration>=15000?closedTime/duration:0;
+ $('eyeOpen').textContent=Math.round(clamp(ear/base.ear,0,1.5)*100)+'%';$('perclos').textContent=duration>=15000?Math.round(perclos*100)+'%':'جارٍ الحساب';$('headPose').textContent=`${Math.round(pitch-base.pitch)}° / ${Math.round(yaw-base.yaw)}°`;
+ // Approximate scene brightness from a small downscaled frame sample.
+ let brightness=0;try{const c=document.createElement('canvas');c.width=16;c.height=12;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(v,0,0,16,12);const d=cx.getImageData(0,0,16,12).data;for(let i=0;i<d.length;i+=4)brightness+=(d[i]+d[i+1]+d[i+2])/3;brightness/=d.length/4}catch{brightness=90}
+ const lightOK=brightness>30;const faceSize=p[10].y-p[152].y;const framingOK=faceSize>.18&&faceSize<.85;$('visionQuality').textContent=!lightOK?'إضاءة ضعيفة':framingOK?'جيدة':'اضبط الكاميرا';
+ const yawn=mar>.58||jaw>.62;if(yawn){state.yawnSince ||=now;if(now-state.yawnSince>1300&&!state.yawnLatched){state.yawns.push(now);state.yawnLatched=true;logEvent('تم رصد تثاؤب محتمل')}}else{state.yawnSince=0;state.yawnLatched=false}
+ state.yawns=state.yawns.filter(t=>now-t<300000);$('yawns').textContent=String(state.yawns.length);
+ const nod=Math.abs(pitch-base.pitch)>(state.mode==='drive'?18:28),away=state.mode==='drive'&&Math.abs(yaw-base.yaw)>30;
+ state.nodSince=nod?(state.nodSince||now):0;state.awaySince=away?(state.awaySince||now):0;state.closedSince=eyesClosed?(state.closedSince||now):0;
+ const prolongedClose=state.closedSince&&now-state.closedSince>(state.mode==='drive'?900:2800),prolongedNod=state.nodSince&&now-state.nodSince>(state.mode==='drive'?1400:12000),distraction=state.awaySince&&now-state.awaySince>2500;
+ const score=clamp(Math.round((perclos>.3?55:perclos>.15?30:perclos*100)+(state.yawns.length>=3?25:state.yawns.length*7)+(prolongedNod?25:0)+(distraction?12:0)+(eyesClosed?10:0)),0,100);
+ const reasons=[];if(perclos>.15)reasons.push('إغلاق العين المتكرر');if(state.yawns.length)reasons.push('تثاؤب');if(prolongedNod)reasons.push('ميل الرأس');if(distraction)reasons.push('انحراف الوجه');if(!lightOK)reasons.push('إضاءة ضعيفة');
+ const level=setRisk(score,reasons.length?reasons.join(' • '):'لا توجد مؤشرات قوية حاليًا');
+ if(prolongedClose){if(now-state.lastAlert>5000){state.lastAlert=now;state.alerts++;logEvent('تحذير: إغلاق العين لفترة طويلة')}setStatus(2,'افتح عينيك','إذا كنت تقود، توقف في مكان آمن فورًا.')}
+ else if(prolongedNod){setStatus(2,'مؤشر ميل رأس مستمر','قد يشير ذلك إلى تعب أو وضعية غير طبيعية؛ توقف بأمان إذا كنت تقود.')}
+ else if(distraction){setStatus(1,'انتبه للطريق','وجهك بعيد عن اتجاه النظر المعتاد.')}
+ else if(level===2){setStatus(2,'مؤشرات تعب مرتفعة','لا تواصل القيادة إذا شعرت بالنعاس؛ توقف في مكان آمن.')}
+ else if(level===1){setStatus(1,'راقب مستوى انتباهك','ظهرت مؤشرات تستحق الانتباه.')}
+ else setStatus(0,'المراقبة نشطة','هذه قراءة بصرية تقديرية وليست ضمانًا لسلامة القيادة.');
+ $('alertCount').textContent=String(state.alerts);
 }
-function record(type){
-  events.push({time:new Date().toISOString(),type});
-  const li=document.createElement('li');
-  li.textContent=new Date().toLocaleTimeString('ar-EG')+' : '+type;
-  $('log').prepend(li);
-}
-function once(key,type){
-  if(latched[key])return;
-  latched[key]=true;record(type);$('alerts').textContent=++alerts;
-}
-function beep(level,now){
-  if(now-lastBeep<(level===2?600:5000))return;
-  lastBeep=now;
-  const o=audio.createOscillator(),g=audio.createGain();
-  o.type='square';o.frequency.value=level===2?1200:600;
-  g.gain.value=level===2?1:.3;
-  o.connect(g).connect(audio.destination);
-  o.start();o.stop(audio.currentTime+.4);
-  if(level===2)navigator.vibrate?.(400);
-}
-function show(level,text,hint,now){
-  document.documentElement.style.setProperty('--state',['#48e0b0','#f2b441','#ff4d6d'][level]);
-  if($('status').textContent!==text)$('status').textContent=text;
-  $('hint').textContent=hint;
-  if(level&&!muted){beep(level,now);say(text+'. '+hint,now)}
-  if(level===2&&document.hidden&&window.Notification?.permission==='granted'&&now-lastNote>10000){
-    lastNote=now;navigator.serviceWorker?.ready.then(g=>g.showNotification(text,{body:hint,requireInteraction:true}));
-  }
-}
-
-// شبكة الوش: بتترسم تدريجياً أول ما الوش يظهر، وبعدها العين والقزحية
-function draw(p,now){
-  const c=$('mesh'),v=$('video');
-  if(c.width!==v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight}
-  c.getContext('2d').clearRect(0,0,c.width,c.height);
-  if(!p){faceSince=0;return}
-  faceSince||=now;
-  const k=Math.min(1,(now-faceSince)/1500), t=FL.FACE_LANDMARKS_TESSELATION;
-  pen.drawConnectors(p,t.slice(0,Math.ceil(t.length*k)),{color:'#a878ff66',lineWidth:.7});
-  if(k<1)return;
-  pen.drawConnectors(p,FL.FACE_LANDMARKS_FACE_OVAL,{color:'#c9a6ff',lineWidth:2});
-  const eye=getComputedStyle(document.documentElement).getPropertyValue('--state').trim();
-  for(const set of [FL.FACE_LANDMARKS_LEFT_EYE,FL.FACE_LANDMARKS_RIGHT_EYE,FL.FACE_LANDMARKS_LEFT_IRIS,FL.FACE_LANDMARKS_RIGHT_IRIS])
-    pen.drawConnectors(p,set,{color:eye,lineWidth:2});
-  const x=c.getContext('2d');x.strokeStyle=eye;x.lineWidth=1.5;
-  for(const ids of [L,R]){
-    const xs=ids.map(i=>p[i].x*c.width), ys=ids.map(i=>p[i].y*c.height), pad=(Math.max(...xs)-Math.min(...xs))*.3;
-    x.strokeRect(Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)-Math.min(...xs)+2*pad,Math.max(...ys)-Math.min(...ys)+2*pad);
-  }
-}
-
-function say(text,now){
-  const level=$('status').textContent.endsWith('!')?2:1;
-  if(!window.speechSynthesis||(now-lastSay<6000&&level<=lastLevel))return;
-  lastLevel=level;
-  lastSay=now;
-  const u=new SpeechSynthesisUtterance(text);
-  u.lang='ar-EG';u.voice=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'))??null;
-  speechSynthesis.cancel();speechSynthesis.speak(u);
-}
-function hush(){
-  window.speechSynthesis?.cancel();navigator.vibrate?.(0);
-  navigator.serviceWorker?.ready.then(g=>g.getNotifications()).then(n=>n.forEach(x=>x.close()));
-}
-// إيقاف كامل: الكاميرا والمؤقت والأصوات والإشعارات
-function stopAll(){
-  if(!running)return;
-  running=false;worker.terminate();hush();audio.close();
-  $('video').srcObject.getTracks().forEach(t=>t.stop());$('video').srcObject=null;
-  $('mesh').getContext('2d').clearRect(0,0,$('mesh').width,$('mesh').height);
-  base=null;smooth=null;wasClosed=false;samples=[];calStart=0;since={};latched={};eyes=[];faceSince=0;lastLevel=0;
-  document.documentElement.style.removeProperty('--state');
-  $('status').textContent='متوقف';$('hint').textContent='المراقبة والأصوات اتقفلت.';$('start').textContent='ابدأ المراقبة';
-}
-
-function analyse(res,now){
-  const p=res.faceLandmarks[0];
-  if(!document.hidden)draw(p,now);
-  if(!p){
-    delete since.closed;delete since.yawn;
-    const study=$('mode').value==='study';
-    if(held('lost',true,study?20000:3000,now))show(study?2:1,'الوش مش ظاهر','عدّل مكان الكاميرا أو الإضاءة.',now);
-    return;
-  }
-  held('lost',false);
-  const w=$('video').videoWidth,h=$('video').videoHeight;
-  const d=(a,b)=>Math.hypot((p[a].x-p[b].x)*w,(p[a].y-p[b].y)*h);
-  const ear=e=>(d(e[1],e[5])+d(e[2],e[4]))/(2*d(e[0],e[3]));
-  let EAR=(ear(L)+ear(R))/2;
-  const MAR=d(13,14)/d(78,308);
-  const m=res.facialTransformationMatrixes[0].data;
-  const pitch=Math.atan2(m[6],m[10])*57.3, yaw=Math.asin(Math.max(-1,Math.min(1,-m[2])))*57.3;
-
-  const score=Object.fromEntries(res.faceBlendshapes[0].categories.map(c=>[c.categoryName,c.score]));
-  let blink=(score.eyeBlinkLeft+score.eyeBlinkRight)/2;
-  if(base&&Math.abs(yaw-base.yaw)>20)EAR=Math.max(ear(L),ear(R));
-  smooth=smooth?{EAR:smooth.EAR*.4+EAR*.6,blink:smooth.blink*.4+blink*.6}:{EAR,blink};
-  ({EAR,blink}=smooth);
-  if(!base){
-    if(blink>.4){$('hint').textContent='افتح عينك وبص للكاميرا.';return} // معايرة على وش السائق نفسه
-    calStart||=now;samples.push({EAR,blink,pitch,yaw});
-    show(1,'معايرة','بص للطريق وعينك مفتوحة 5 ثواني.',0);lastBeep=now;
-    if(now-calStart>5000&&samples.length>30){
-      base={};for(const k of ['EAR','blink','pitch','yaw'])base[k]=median(samples.map(s=>s[k]));
-    }
-    return;
-  }
-  const k=+$('sens').value+(wasClosed?.05:0);
-  const low=EAR<base.EAR*k, shut=blink>Math.max(wasClosed?.4:.5,base.blink+.25);
-  // في المذاكرة البص لتحت بيضيّق العين، فلازم القياسين يتفقوا
-  const closed=$('mode').value==='study'?low&&shut:low||shut;
-  wasClosed=closed;
-  $('open').textContent=Math.round(Math.min(1,EAR/base.EAR)*100)+'%';
-  const dt=Math.min(now-last,1000);
-  eyes.push({now,dt,closed});
-  while(eyes.length&&now-eyes[0].now>60000)eyes.shift();
-  const total=eyes.reduce((s,e)=>s+e.dt,0);
-  const perclos=total>20000?eyes.reduce((s,e)=>s+(e.closed?e.dt:0),0)/total:0;
-
-  if(held('yawn',MAR>.6||score.jawOpen>.6,1500,now)&&!latched.yawn){latched.yawn=true;yawns.push(now);record('تثاؤب')}
-  yawns=yawns.filter(t=>now-t<300000);
-
-  const study=$('mode').value==='study';
-  const asleep=held('closed',closed,study?3000:1000,now);
-  const nod=held('nod',Math.abs(pitch-base.pitch)>(study?30:18),study?20000:1500,now);
-  const away=held('away',!study&&Math.abs(yaw-base.yaw)>30,2500,now);
-  const tiredEyes=perclos>.15, tiredYawn=yawns.length>=3;
-
-  $('perclos').textContent=total>20000?Math.round(perclos*100)+'%':'بيتحسب';
-  $('yawns').textContent=yawns.length;
-
-  if(asleep){once('closed','عين مقفولة');show(2,'اصحى!',study?'قوم اغسل وشك أو خد راحة.':'اركن في مكان آمن حالاً.',now)}
-  else if(nod){once('nod','ميل الرأس');show(2,'ارفع راسك!',study?'لو نعسان خد راحة.':'اركن لو حاسس بنعاس.',now)}
-  else if(perclos>.3){once('perclos','إرهاق شديد');show(2,'إرهاق شديد',study?'وقّف مذاكرة ونام شوية.':'وقّف السواقة وخد راحة.',now)}
-  else if(away){once('away','تشتت');show(1,'ركّز في الطريق','وشك بعيد عن الطريق.',now)}
-  else if(tiredEyes||tiredYawn){show(1,'علامات تعب',study?'خد بريك قريب.':'خطط توقف قريب وتنام شوية.',now)}
-  else show(0,'منتبه','المراقبة شغالة. خلي الصفحة مفتوحة.',now);
-}
-
-function tick(){
-  const now=performance.now(),v=$('video');
-  if(v.currentTime!==lastFrame){lastFrame=v.currentTime;frameAt=now}
-  const track=v.srcObject.getVideoTracks()[0];
-  // الكاميرا ممكن يسحبها برنامج تاني: لازم السائق يعرف
-  if(track.readyState==='ended'||track.muted||now-frameAt>4000){
-    since={};show(2,'المراقبة وقفت','الكاميرا مش متاحة. اقفل البرنامج اللي بيستخدمها وحدّث الصفحة.',now);return;
-  }
-  if(v.readyState>=2&&v.currentTime!==doneFrame&&now-last>=80){
-    doneFrame=v.currentTime;analyse(landmarker.detectForVideo(v,now),now);last=now}
-}
-
-$('start').onclick=async()=>{
-  if(running){base=null;smooth=null;samples=[];calStart=0;return} // إعادة المعايرة
-  $('start').disabled=true;
-  $('status').textContent='بيحمّل';
-  try{
-    audio=new AudioContext();
-    const {FaceLandmarker,FilesetResolver,DrawingUtils}=await import(V+'/vision_bundle.mjs');
-    FL=FaceLandmarker;pen=new DrawingUtils($('mesh').getContext('2d'));
-    if(!landmarker){
-      const files=await FilesetResolver.forVisionTasks(V+'/wasm');
-      const make=delegate=>FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',numFaces:1,
-        minFaceDetectionConfidence:.6,minTrackingConfidence:.6,outputFacialTransformationMatrixes:true,outputFaceBlendshapes:true});
-      landmarker=await make('GPU').catch(()=>make('CPU'));
-    }
-    $('video').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
-    await $('video').play();
-    navigator.wakeLock?.request('screen').catch(()=>{});
-    running=true;$('start').textContent='أعد المعايرة';
-    // مؤقت في Worker عشان المتصفح ما يبطّأوش زي مؤقت الصفحة
-    (worker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'])))).onmessage=tick;
-  }catch(e){
-    $('status').textContent='ما اشتغلش';
-    $('hint').textContent='اسمح بالكاميرا، وافتح الصفحة من localhost أو https، واتأكد من النت. ('+e.message+')';
-  }
-  $('start').disabled=false;
-};
-document.addEventListener('visibilitychange',()=>{
-  if(!running)return;
-  if(document.hidden)record('الصفحة دخلت الخلفية');
-  else navigator.wakeLock?.request('screen').catch(()=>{});
-});
-$('mode').value='drive';
-for(const b of $('mode').children)b.onclick=()=>{
-  $('mode').value=b.dataset.v;
-  for(const x of $('mode').children)x.setAttribute('aria-pressed',x===b);
-  since={};latched={};eyes=[];yawns=[];
-};
-
-$('notify').onclick=async()=>{$('notify').textContent=await window.Notification?.requestPermission()==='granted'?'الإشعارات شغالة':'الإشعارات مش متاحة'};
-navigator.serviceWorker?.register('sw.js');
-$('stop').onclick=stopAll;
-addEventListener('pagehide',stopAll);
-$('mute').onclick=()=>{muted=!muted;if(muted)hush();$('mute').textContent=muted?'🔇 صامت':'🔊 الصوت';$('mute').setAttribute('aria-pressed',muted)};
-// شاشة الأذونات بتظهر مع كل فتح، ومعاها حالة كل إذن
-(async()=>{
-  const cam=await navigator.permissions?.query({name:'camera'}).catch(()=>null);
-  const ar=s=>({granted:'مسموح ✅',denied:'مرفوض ❌ (فعّله من إعدادات الموقع)'}[s]??'لسه');
-  $('perm').textContent='الكاميرا: '+ar(cam?.state)+' | الإشعارات: '+ar(window.Notification?.permission);
-})();
-$('later').onclick=()=>$('gate').hidden=true;
-$('allow').onclick=async()=>{
-  $('gate').hidden=true;
-  window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' '));
-  const started=$('start').onclick();
-  await window.Notification?.requestPermission();
-  await started;
-};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
-$('install').onclick=async()=>{
-  if(installEvent){await installEvent.prompt();installEvent=null}
-  else $('hint').textContent='آيفون: من Safari دوس مشاركة ثم "إضافة إلى الشاشة الرئيسية". أندرويد: من قائمة المتصفح اختار "تثبيت التطبيق". ولو متثبت خلاص، افتحه من أيقونته.';
-};
-$('save').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(['\ufefftime,type\n'+events.map(e=>e.time+','+e.type).join('\n')],{type:'text/csv'}));
-  a.download='driver-log.csv';a.click();
-};
+function frameLoop(){if(!state.running)return;const v=$('video'),now=performance.now();if(state.stream?.getVideoTracks()?.[0]?.readyState!=='live'){setStatus(2,'الكاميرا غير متاحة','تم فقد اتصال الكاميرا. أوقف الجلسة وأعد تشغيلها.');stopMonitoring();return}
+ if(v.readyState>=2&&v.currentTime!==state.lastFrame&&now-state.lastProcess>=100){state.lastFrame=v.currentTime;state.lastProcess=now;try{const result=state.landmarker.detectForVideo(v,now);analyze(result,now)}catch(err){console.error('Vision processing failed',err);setStatus(2,'تعذر تحليل الصورة','أوقف المراقبة وأعد المحاولة.');stopMonitoring();return}}
+ state.rafFallback=requestAnimationFrame(frameLoop)}
+async function startMonitoring(){if(state.running)return;const start=$('start');start.disabled=true;setStatus(1,'جاري تجهيز النظام','تحميل نموذج تحليل الوجه لأول مرة قد يحتاج اتصالًا بالإنترنت.');try{
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error('المتصفح أو سياق الاتصال لا يدعم الكاميرا الآمنة.');
+ state.audio=new (window.AudioContext||window.webkitAudioContext)();await state.audio.resume().catch(()=>{});
+ if(!state.landmarker){const {FaceLandmarker,FilesetResolver}=await import(`${CDN}/vision_bundle.mjs`);const files=await FilesetResolver.forVisionTasks(`${CDN}/wasm`);const options={baseOptions:{modelAssetPath:MODEL,delegate:'GPU'},runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:.65,minFacePresenceConfidence:.65,minTrackingConfidence:.65,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true};try{state.landmarker=await FaceLandmarker.createFromOptions(files,options)}catch{options.baseOptions.delegate='CPU';state.landmarker=await FaceLandmarker.createFromOptions(files,options)}}
+ state.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:24}}});$('video').srcObject=state.stream;await $('video').play();$('cameraPlaceholder').hidden=true;state.running=true;state.sessionStart=new Date();state.alerts=0;state.events=[];$('eventList').replaceChildren();$('alertCount').textContent='0';$('stop').disabled=false;start.textContent='إعادة المعايرة';start.disabled=false;resetAnalysis();state.rafFallback=requestAnimationFrame(frameLoop);
+ }catch(err){console.error(err);setStatus(2,'تعذر بدء المراقبة',err?.message||'تحقق من إذن الكاميرا واتصال الإنترنت.');start.disabled=false;toast('لم تبدأ الجلسة. راجع إذن الكاميرا واتصال الإنترنت.');}}
+$('start').addEventListener('click',()=>state.running?resetAnalysis():startMonitoring());$('stop').addEventListener('click',stopMonitoring);$('recalibrate').addEventListener('click',()=>{if(state.running)resetAnalysis();else toast('ابدأ المراقبة أولًا.')});
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{state.mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});if(state.running)resetAnalysis()}));
+$('mute').addEventListener('click',()=>{state.muted=!state.muted;$('mute').textContent=state.muted?'🔇 الصوت مكتوم':'🔊 الصوت يعمل';$('mute').setAttribute('aria-pressed',String(state.muted));if(state.muted)window.speechSynthesis?.cancel?.()});
+$('sensitivity').addEventListener('input',e=>$('sensitivityValue').textContent=Number(e.target.value).toFixed(2));
+$('saveSettings').addEventListener('click',()=>{try{localStorage.setItem('dsa-settings',JSON.stringify({sensitivity:$('sensitivity').value,profileName:$('profileName').value,voiceLang:$('voiceLang').value}));toast('تم حفظ الإعدادات على هذا الجهاز.')}catch{toast('تعذر حفظ الإعدادات في المتصفح.')}});
+try{const s=JSON.parse(localStorage.getItem('dsa-settings')||'{}');if(s.sensitivity){$('sensitivity').value=s.sensitivity;$('sensitivityValue').textContent=Number(s.sensitivity).toFixed(2)}if(s.profileName)$('profileName').value=s.profileName;if(s.voiceLang)$('voiceLang').value=s.voiceLang}catch{}
+$('notify').addEventListener('click',async()=>{if(!('Notification'in window)){toast('الإشعارات غير مدعومة في هذا المتصفح.');return}const p=await Notification.requestPermission();$('notify').textContent=p==='granted'?'الإشعارات مفعّلة':'تفعيل الإشعارات';toast(p==='granted'?'تم تفعيل الإشعارات.':'لم يتم منح إذن الإشعارات.')});
+$('export').addEventListener('click',()=>{if(!state.events.length){toast('لا توجد أحداث لتصديرها.');return}const rows=[['time','event'],...state.events.map(e=>[e.time,e.type])];const csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\\r\\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='driver-safety-session.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$('clearLog').addEventListener('click',()=>{state.events=[];$('eventList').innerHTML='<li>لا توجد أحداث مسجلة بعد.</li>';toast('تم مسح سجل الجلسة الحالية.')});
+$('continueBtn').addEventListener('click',()=>$('permissionGate').hidden=true);$('dismissGate').addEventListener('click',()=>$('permissionGate').hidden=true);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();state.installPrompt=e});$('install').addEventListener('click',async()=>{if(state.installPrompt){await state.installPrompt.prompt();state.installPrompt=null}else toast('على iPhone: مشاركة ثم إضافة إلى الشاشة الرئيسية. على Android: استخدم تثبيت التطبيق من قائمة المتصفح.')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.running)logEvent('انتقل التطبيق إلى الخلفية')});
+window.addEventListener('pagehide',stopMonitoring);window.addEventListener('beforeunload',stopMonitoring);
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker registration failed',e));
+clearMetrics();
 </script>
-</body>
-</html>
+</body></html>
